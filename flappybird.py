@@ -1,30 +1,27 @@
 import os
 import pygame
-import random 
-import numpy as np
+import random
 
 # Initialization
 pygame.init()
 
-
-# game variables
+# Game variables
 GAME_WIDTH = 360
 GAME_HEIGHT = 640
 window = pygame.display.set_mode((GAME_WIDTH, GAME_HEIGHT))
 pygame.display.set_caption("Flappy Bird")
 clock = pygame.time.Clock()
 
-
-#game images
+# Game images
 IMAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
 image_files = ["background.png", "bird.png", "bottompipe.png", "toppipe.png"]
 
-assets={}
+assets = {}
 for file in image_files:
     name = os.path.splitext(file)[0]
     assets[name] = pygame.image.load(
         os.path.join(IMAGE_DIR, file)
-        ).convert_alpha()
+    ).convert_alpha()
 
 # Pipe
 pipe_x = GAME_WIDTH
@@ -32,8 +29,9 @@ pipe_y = 0
 pipe_width = 64
 pipe_height = 512
 
-assets['toppipe'] = pygame.transform.scale(assets['toppipe'], (pipe_width, pipe_height))
-assets['bottompipe'] = pygame.transform.scale(assets['bottompipe'], (pipe_width, pipe_height))
+assets["toppipe"] = pygame.transform.scale(assets["toppipe"], (pipe_width, pipe_height))
+assets["bottompipe"] = pygame.transform.scale(assets["bottompipe"], (pipe_width, pipe_height))
+
 
 class Pipe(pygame.Rect):
     def __init__(self, img):
@@ -41,30 +39,33 @@ class Pipe(pygame.Rect):
         self.img = img
         self.passed = False
 
-# bird 
-bird_x = GAME_WIDTH/8
-bird_y = GAME_HEIGHT/2
+
+# Bird
+bird_x = GAME_WIDTH / 8
+bird_y = GAME_HEIGHT / 2
 bird_width = 34
 bird_height = 24
-assets['bird'] = pygame.transform.scale(assets['bird'], (bird_width,bird_height))
+assets["bird"] = pygame.transform.scale(assets["bird"], (bird_width, bird_height))
+
 
 class Bird(pygame.Rect):
     def __init__(self, img):
         pygame.Rect.__init__(self, bird_x, bird_y, bird_width, bird_height)
-        self.img = img 
+        self.img = img
+
 
 # Game Logic
-bird = Bird(assets['bird'])
+bird = Bird(assets["bird"])
 pipes = []
-velocity_x = -2 #move pipes to the left speed 
-velocity_y = 0 
+velocity_x = -2  # Move pipes to the left speed
+velocity_y = 0
 gravity = 0.4
 score = 0
 game_over = False
 
 
 def draw():
-    window.blit(assets['background'], (0, 0))
+    window.blit(assets["background"], (0, 0))
     window.blit(bird.img, bird)
 
     for pipe in pipes:
@@ -76,7 +77,7 @@ def draw():
 
     text_font = pygame.font.SysFont("Comic Sans MS", 45)
     text_render = text_font.render(text_str, True, "white")
-    window.blit(text_render,(5,0))
+    window.blit(text_render, (5, 0))
 
 
 def move():
@@ -85,7 +86,7 @@ def move():
     bird.y += velocity_y
     bird.y = max(bird.y, 0)
 
-    if bird.y> GAME_HEIGHT:
+    if bird.y > GAME_HEIGHT:
         game_over = True
         return
 
@@ -101,76 +102,29 @@ def move():
             return
 
     while len(pipes) > 0 and pipes[0].x + pipe_width < -pipe_width:
-        pipes.pop(0) 
-        
+        pipes.pop(0)
+
 
 def create_pipes():
-    random_pipe_y = pipe_y - pipe_height/4 - random.random() * (pipe_height/2) 
-    opening_space = GAME_HEIGHT/4
+    random_pipe_y = pipe_y - pipe_height / 4 - random.random() * (pipe_height / 2)
+    opening_space = GAME_HEIGHT / 4
 
-    top_pipe = Pipe(assets['toppipe'])
+    top_pipe = Pipe(assets["toppipe"])
     top_pipe.y = random_pipe_y
     pipes.append(top_pipe)
 
-    bottom_pipe = Pipe(assets['bottompipe'])
-    bottom_pipe.y = top_pipe.y + top_pipe.height + opening_space 
+    bottom_pipe = Pipe(assets["bottompipe"])
+    bottom_pipe.y = top_pipe.y + top_pipe.height + opening_space
     pipes.append(bottom_pipe)
-    print(len(pipes))
 
 
 create_pipes_timer = pygame.USEREVENT + 0
 pygame.time.set_timer(create_pipes_timer, 1500)
 
-def get_next_pipe_pair():
-    for i in range(0, len(pipes) - 1,2):
-        top_pipe = pipes[i]
-        bottom_pipe = pipes[i+1]
-        if top_pipe.x + top_pipe.width >= bird.x:
-            return top_pipe, bottom_pipe
-    return None, None
 
-
-def get_state():
-    top_pipe, bottom_pipe = get_next_pipe_pair()
-
-    if top_pipe is not None and bottom_pipe is not None:
-        gap_top = top_pipe.y + top_pipe.height
-        gap_bottom = bottom_pipe.y
-        gap_center = (gap_top + gap_bottom) / 2.0
-        horiz_dist = (top_pipe.x + top_pipe.width / 2.0) - bird.x
-    else: 
-        gap_top = GAME_HEIGHT * 0.375
-        gap_bottom = GAME_HEIGHT * 0.625
-        gap_center = GAME_HEIGHT * 0.5
-        horiz_dist = GAME_WIDTH - bird.x
-
-    f1_bird_y = bird.y / GAME_HEIGHT
-    f2_vel_y = np.clip(velocity_y / 10.0, -1.0, 1.0)
-    f3_horiz_dist = np.clip(horiz_dist / GAME_WIDTH, -1.0, 1.0)
-    f4_vert_dist = (bird.y - gap_center) / GAME_HEIGHT
-    if bird.y < gap_top:
-        f5_rel_boundary = (bird.y - gap_top) / GAME_HEIGHT
-    elif bird.y > gap_bottom:
-        f5_rel_boundary = (bird.y - gap_bottom) / GAME_HEIGHT
-    else:
-        f5_rel_boundary = 0.0
-
-    return np.array(
-        [f1_bird_y, f2_vel_y, f3_horiz_dist, f4_vert_dist, f5_rel_boundary],
-        dtype=np.float32,
-    )
-
-recorded_states = []
-recorded_actions = []
-
-while True: #game loop
+while True:  # Game loop
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
-            if len(recorded_states)> 0:
-                os.makedirs("data",exist_ok=True)
-                np.save("data/states.npy", np.array(recorded_states, dtype=np.float32))
-                np.save("data/actions.npy", np.array(recorded_actions, dtype=np.int64))
-                print(f"Saved {len(recorded_states)} samples to data/")
             pygame.quit()
             exit()
 
@@ -181,23 +135,18 @@ while True: #game loop
             if event.key in (pygame.K_SPACE, pygame.K_x, pygame.K_UP):
                 if not game_over:
                     velocity_y = -6.1
-                    flapped_this_frame = 1
-                 
 
-            #reset game
+            # Reset game
             if game_over:
                 bird.y = GAME_HEIGHT / 2
                 velocity_y = 0
                 pipes.clear()
                 score = 0
                 game_over = False
-        
+
     if not game_over:
-        move()  
-        draw()
+        move()
 
-        pygame.display.update()
-        clock.tick(60) #60 fps
-
-
-
+    draw()
+    pygame.display.update()
+    clock.tick(60)  # 60 fps
