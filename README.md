@@ -48,6 +48,7 @@ On macOS/Linux, activate the environment with `source venv/bin/activate`.
 ```
 ai-flappy-bird/
 ├── flappybird.py        # Playable game
+|── game_engine.py
 ├── assets/              # Sprites and images
 ├── ai/
 │   ├── network.py       # Neural-network definitions
